@@ -9,9 +9,11 @@ return function(section, data)
     local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
     env.AutoClickPower = false
+    env.AutoMogEvo = false
 
     local setdata = data and data[tostring(game.PlaceId)] or {}
     setdata.autoclickpower = setdata.autoclickpower or false
+    setdata.automogevo = setdata.automogevo or false
     if data then
         data[tostring(game.PlaceId)] = setdata
         if writefile then
@@ -21,9 +23,13 @@ return function(section, data)
         end
     end
 
-    local loopId = 0
+    local CLICK_DELAY = 0.045
+    local MOG_DELAY = 0.045
 
-    elements:Toggle("Auto Tap", section, setdata.autoclickpower, function(v)
+    local clickLoopId = 0
+    local mogLoopId = 0
+
+    elements:Toggle("Auto Tap power", section, setdata.autoclickpower, function(v)
         env.AutoClickPower = (v == true)
         pcall(function()
             if type(env.setconfig) == "function" then
@@ -31,18 +37,43 @@ return function(section, data)
             end
         end)
 
-        loopId += 1
+        clickLoopId += 1
         if not env.AutoClickPower then return end
 
-        local currentId = loopId
+        local currentId = clickLoopId
         task.spawn(function()
-            while env.AutoClickPower and loopId == currentId do
+            while env.AutoClickPower and clickLoopId == currentId do
                 local powerRemotes = ReplicatedStorage:FindFirstChild("PowerRemotes")
                 local clickPower = powerRemotes and powerRemotes:FindFirstChild("ClickPower")
                 if clickPower then
                     clickPower:FireServer()
                 end
-                task.wait(0.045)
+                task.wait(CLICK_DELAY)
+            end
+        end)
+    end)
+
+    -- // imma be fr with you this toggle works like ass, cant find a way to make it actually good
+	elements:Toggle("Auto Tap Mog Battle", section, setdata.automogevo, function(v)
+        env.AutoMogEvo = (v == true)
+        pcall(function()
+            if type(env.setconfig) == "function" then
+                env.setconfig("automogevo", env.AutoMogEvo)
+            end
+        end)
+
+        mogLoopId += 1
+        if not env.AutoMogEvo then return end
+
+        local currentId = mogLoopId
+        task.spawn(function()
+            while env.AutoMogEvo and mogLoopId == currentId do
+                local packet = ReplicatedStorage:FindFirstChild("Packet")
+                local event = packet and packet:FindFirstChild("RemoteEvent")
+                if event then
+                    event:FireServer(buffer.fromstring("\x05"))
+                end
+                task.wait(MOG_DELAY)
             end
         end)
     end)
